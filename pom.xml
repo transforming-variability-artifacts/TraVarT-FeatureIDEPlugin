@@ -3,7 +3,7 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>de.kit.kastel</groupId>
-	<version>0.0.0</version>
+	<version>0.1.0-SNAPSHOT</version>
 	<artifactId>TraVarT-featureide</artifactId>
 	<name>FeatureIDE plugin for TraVarT</name>
 	<description>Plugin that provides a FeatureIDE interface for TraVarT, no original transformations!</description>
@@ -13,7 +13,7 @@
 		<maven.compiler.target>21</maven.compiler.target>
 		<plugin.id>travart-fide-slim-plugin</plugin.id>
 		<plugin.class>de.kit.kastel.travart.fide.plugin.FeatureIdePlugin</plugin.class>
-		<plugin.version>0.0.0</plugin.version>
+		<plugin.version>${project.version}</plugin.version>
 		<plugin.provider>KASTEL</plugin.provider>
 		<plugin.dependencies />
 		<javadoc.disabled>true</javadoc.disabled>

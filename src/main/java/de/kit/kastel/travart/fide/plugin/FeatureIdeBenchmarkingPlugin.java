@@ -65,7 +65,7 @@ public class FeatureIdeBenchmarkingPlugin implements IBenchmarkingPlugin<Feature
 
 	@Override
 	public String getVersion() {
-		return "0.0.0";
+		return "0.1.0-SNAPSHOT";
 	}
 
 	@Override
