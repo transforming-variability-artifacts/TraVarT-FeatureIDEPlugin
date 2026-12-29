@@ -14,17 +14,11 @@
  *******************************************************************************/
 package de.kit.kastel.travart.fide.transformation;
 
-import at.jku.cps.travart.core.transformation.AbstractBenchmarkingTransformer;
-
 import at.jku.cps.travart.core.common.IStatistics;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
-import at.jku.cps.travart.core.io.UVLSerializer;
+import at.jku.cps.travart.core.transformation.AbstractBenchmarkingTransformer;
 import de.kit.kastel.travart.fide.FeatureIdeStatistics;
-import de.ovgu.featureide.fm.core.base.impl.FMFactoryManager;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
-import de.ovgu.featureide.fm.core.base.impl.MultiFeatureModelFactory;
-import de.ovgu.featureide.fm.core.io.manager.FileHandler;
-import de.ovgu.featureide.fm.core.io.uvl.UVLFeatureModelFormat;
 
 public class FeatureIdeModelTransformer extends AbstractBenchmarkingTransformer<FeatureModel> {
 
@@ -32,12 +26,7 @@ public class FeatureIdeModelTransformer extends AbstractBenchmarkingTransformer<
 	// Use FQN de.vill.model.FeatureModel when referring to UVL feature model format
 	public FeatureModel transformInner(final de.vill.model.FeatureModel model, final String modelName, final STRATEGY strategy)
 			throws NotSupportedVariabilityTypeException {
-		var uvlSerializer = new UVLSerializer();
-		var result = MultiFeatureModelFactory.getInstance().create();
-		FMFactoryManager.getInstance().addExtension(MultiFeatureModelFactory.getInstance());
-		// "Transform" models by serializing and deserializing successively
-		FileHandler.loadFromString(uvlSerializer.serialize(model), result, new UVLFeatureModelFormat());
-		return result;
+		return UvlToFeatureIde.transform(model);
 	}
 
 	@Override
