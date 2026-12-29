@@ -149,6 +149,38 @@ class FeatureIdeToUvlTest {
 		assertEquals(FeatureIdeConfigurations.of(model).size(), UvlConfigurations.of(uvl).size());
 	}
 
+	/** Rule 1.6: UVL texts cannot contain a single quote or a line break. */
+	@Test
+	void descriptions() throws Exception {
+		FeatureModel model = read("""
+				<and mandatory="true" name="Car">
+					<description>All parts of a "car": [1..2]; {x}</description>
+					<feature name="A">
+						<description>
+							The driver's seat
+							is always there
+						</description>
+					</feature>
+					<feature name="B">
+						<description>
+						</description>
+					</feature>
+				</and>
+				""");
+		assertEquals("""
+				features
+					Car {description 'All parts of a "car": [1..2]; {x}'}
+						optional
+							A {description 'The driver’s seat\\nis always there'}
+							B
+				""", toUvl(model));
+
+		de.vill.model.FeatureModel uvl = new UVLDeserializer().deserialize(toUvl(model), UVLSerializer.UVL_FORMAT);
+		FeatureModel back = new FeatureIdeModelTransformer().transformInner(uvl, "Test", STRATEGY.ONE_WAY);
+		assertEquals("The driver’s seat\nis always there", back.getFeature("A").getProperty().getDescription());
+		assertEquals("All parts of a \"car\": [1..2]; {x}", back.getFeature("Car").getProperty().getDescription());
+	}
+
 	/** Random models with all kinds of groups and constraints. */
 	@Test
 	void randomModels() throws Exception {

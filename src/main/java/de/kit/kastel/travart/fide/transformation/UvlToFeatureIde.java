@@ -78,6 +78,7 @@ final class UvlToFeatureIde {
 		IFeatureStructure structure = add(feature.getFeatureName());
 		structure.setAbstract(TraVarTUtils.isAbstract(feature));
 		structure.setHidden(TraVarTUtils.isHidden(feature));
+		FeatureIdeDescriptions.addToFeatureIde(feature, structure.getFeature());
 		List<Group> groups = feature.getChildren().stream().filter(g -> !g.getFeatures().isEmpty()).toList();
 		if (groups.size() == 1) {
 			addGroup(structure, groups.getFirst());

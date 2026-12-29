@@ -45,6 +45,10 @@ The rules for the transformation are the following:
 > ## Rule 1.5: Names
 > The characters `.` and `"` and line breaks are not allowed in UVL names. They are replaced by `_`, and a warning is logged. If another feature already has this name, `_2`, `_3` etc. is added. A valid name never changes.
 
+> ## Rule 1.6: Description
+> The description of a feature becomes the attribute `description`. UVL texts cannot contain a single quote or a line break yet. `'` is replaced by `’`, and a line break is written as `\n`.\
+> E.g., `<description>Only for city cars</description>` becomes `description 'Only for city cars'`.
+
 ## Constraints
 
 > ## Rule 2.1: Not, Implication and Equivalence
@@ -62,8 +66,11 @@ The rules for the transformation are the following:
 > UVL has no counterpart for `<atmost1>`. No two of its parts can be true at the same time, so `<atmost1>` with $A$, $B$ and $C$ becomes $!(A \& B) \& !(A \& C) \& !(B \& C)$.
 
 ## Not working
+Lost with a warning in the log:
+- Descriptions of constraints
+
 Lost without a message:
-- Descriptions of features and constraints, comments, tags, properties, and the layout of the diagram
+- Comments, tags, properties, and the layout of the diagram
 
 Stops with an error:
 - A constraint with a feature that does not exist

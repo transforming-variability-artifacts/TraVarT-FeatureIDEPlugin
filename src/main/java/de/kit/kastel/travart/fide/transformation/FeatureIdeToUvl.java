@@ -65,8 +65,13 @@ final class FeatureIdeToUvl {
 		// Names that are valid never change
 		model.getFeatures().stream().map(f -> f.getName()).filter(n -> n.equals(withoutInvalidCharacters(n))).forEach(names::add);
 		result.setRootFeature(createFeature(root));
+		int descriptions = 0;
 		for (IConstraint constraint : model.getConstraints()) {
 			result.getOwnConstraints().add(toConstraint(constraint.getNode()));
+			descriptions += constraint.getDescription() == null || constraint.getDescription().isBlank() ? 0 : 1;
+		}
+		if (descriptions > 0) {
+			LOGGER.warn("UVL has no descriptions for constraints, {} of them are lost", descriptions);
 		}
 		return result;
 	}
@@ -82,6 +87,7 @@ final class FeatureIdeToUvl {
 		if (structure.isHidden()) {
 			TraVarTUtils.setHidden(feature, true);
 		}
+		FeatureIdeDescriptions.addToFeature(structure.getFeature(), feature);
 		if (structure.isAlternative()) {
 			addGroup(feature, GroupType.ALTERNATIVE, structure.getChildren());
 		} else if (structure.isOr()) {

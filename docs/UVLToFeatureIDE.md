@@ -7,7 +7,7 @@ The rules for the transformation are the following:
 ## Features
 
 > ## Rule 1.1: Feature
-> Every feature becomes a feature with the same name. The root stays the root. The attributes `abstract true` and `hidden true` become `abstract="true"` and `hidden="true"`.
+> Every feature becomes a feature with the same name. The root stays the root. The attributes `abstract true` and `hidden true` become `abstract="true"` and `hidden="true"`. The attribute `description` becomes the description of the feature, with a line break for `\n`.
 
 > ## Rule 1.2: Mandatory and Optional Group
 > The features of all mandatory and optional groups of a feature are written below one `and`. The features of a mandatory group get `mandatory="true"`.
@@ -86,7 +86,7 @@ Lost with a warning in the log, some wrong configurations are possible then:
 - The bounds of very large groups with a cardinality (rule 1.5)
 
 Lost without a message:
-- All attributes except for `abstract` and `hidden`
+- All attributes except for `abstract`, `hidden` and `description`
 - The types Integer, Real and String. Such a feature becomes a normal feature
 - The cardinality of a feature, e.g., `A cardinality [1..3]`
 
