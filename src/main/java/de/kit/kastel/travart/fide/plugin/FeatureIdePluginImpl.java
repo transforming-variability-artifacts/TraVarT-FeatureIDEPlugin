@@ -32,7 +32,7 @@ import de.kit.kastel.travart.fide.transformation.FeatureIdeModelTransformer;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
 @Extension
-public class KconfigPluginImpl implements IPlugin<FeatureModel> {
+public class FeatureIdePluginImpl implements IPlugin<FeatureModel> {
 
 	public static final String ID = "fide-plugin";
 

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -128,5 +130,22 @@ class FeatureIdeFileTest {
 	@Test
 	void harmlessProblem() throws Exception {
 		assertEquals(3, read(VALID.replace("name=\"A\"", "color=\"red\" name=\"A\"")).getNumberOfFeatures());
+	}
+
+	/** The FeatureIDE library writes its messages to the console. */
+	@Test
+	void nothingIsPrinted() throws Exception {
+		PrintStream out = System.out;
+		PrintStream err = System.err;
+		ByteArrayOutputStream console = new ByteArrayOutputStream();
+		try (PrintStream stream = new PrintStream(console)) {
+			System.setOut(stream);
+			System.setErr(stream);
+			new FeatureIdeSerializer().serialize(read(MODEL));
+		} finally {
+			System.setOut(out);
+			System.setErr(err);
+		}
+		assertEquals("", console.toString());
 	}
 }

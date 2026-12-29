@@ -25,6 +25,7 @@ import at.jku.cps.travart.core.common.Format;
 import at.jku.cps.travart.core.common.IDeserializer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import de.kit.kastel.travart.fide.factory.impl.FeatureIdeFactory;
+import de.ovgu.featureide.fm.core.base.impl.DefaultFeatureModelFactory;
 import de.ovgu.featureide.fm.core.base.impl.FMFactoryManager;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 import de.ovgu.featureide.fm.core.io.Problem;
@@ -49,8 +50,8 @@ public class FeatureIdeDeserializer implements IDeserializer<FeatureModel> {
 	@Override
 	public FeatureModel deserialize(String serial, Format format) throws NotSupportedVariabilityTypeException {
 		FeatureModel model = FeatureIdeFactory.getInstance().create();
-		// FIXME This unfortunately does not fix the issue with the NoSuchExtensionException
-		FMFactoryManager.getInstance().addExtension(FeatureIdeFactory.getInstance());
+		// Without it, FeatureIDE prints an exception for every file
+		FMFactoryManager.getInstance().addExtension(DefaultFeatureModelFactory.getInstance());
 		List<Problem> problems = FileHandler.loadFromString(serial, model, new XmlFeatureModelFormat());
 		List<Problem> errors = problems.stream().filter(FeatureIdeDeserializer::isSerious).toList();
 		if (!errors.isEmpty()) {
