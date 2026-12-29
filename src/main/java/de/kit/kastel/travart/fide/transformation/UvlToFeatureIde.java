@@ -21,6 +21,7 @@ import org.prop4j.Not;
 import org.prop4j.Or;
 
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
+import at.jku.cps.travart.core.helpers.NamedReference;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.kit.kastel.travart.fide.factory.impl.FeatureIdeFactory;
@@ -213,9 +214,12 @@ final class UvlToFeatureIde {
 	}
 
 	/** Returns nothing if FeatureIDE cannot express a part of the constraint, for example numbers. */
-	private static Optional<Node> toNode(Constraint constraint) {
+	private Optional<Node> toNode(Constraint constraint) {
 		return switch (constraint) {
 		case LiteralConstraint c when c.getReference() instanceof Feature f -> Optional.of(new Literal(f.getFeatureName()));
+		// Constraints that were created by a transformation refer to a feature by its name only
+		case LiteralConstraint c when c.getReference() instanceof NamedReference(String name) && names.contains(name) ->
+			Optional.of(new Literal(name));
 		case ParenthesisConstraint c -> toNode(c.getContent());
 		case NotConstraint c -> toNode(c.getContent()).map(Not::new);
 		case ImplicationConstraint c -> toNodes(List.of(c.getLeft(), c.getRight())).map(p -> new Implies(p[0], p[1]));
@@ -226,8 +230,8 @@ final class UvlToFeatureIde {
 		};
 	}
 
-	private static Optional<Node[]> toNodes(Collection<Constraint> constraints) {
-		List<Node> nodes = constraints.stream().map(UvlToFeatureIde::toNode).flatMap(Optional::stream).toList();
+	private Optional<Node[]> toNodes(Collection<Constraint> constraints) {
+		List<Node> nodes = constraints.stream().map(this::toNode).flatMap(Optional::stream).toList();
 		return nodes.size() == constraints.size() ? Optional.of(nodes.toArray(Node[]::new)) : Optional.empty();
 	}
 }

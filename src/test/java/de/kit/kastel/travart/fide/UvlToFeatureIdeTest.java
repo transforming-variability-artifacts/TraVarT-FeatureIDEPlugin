@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import at.jku.cps.travart.core.common.IModelTransformer.STRATEGY;
+import at.jku.cps.travart.core.helpers.TraVarTUtils;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
 import de.kit.kastel.travart.fide.io.FeatureIdeDeserializer;
@@ -25,6 +26,7 @@ import de.kit.kastel.travart.fide.io.FeatureIdeSerializer;
 import de.kit.kastel.travart.fide.transformation.FeatureIdeModelTransformer;
 import de.ovgu.featureide.fm.core.base.IFeatureStructure;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
+import de.vill.model.constraint.ImplicationConstraint;
 
 /** The rules in <code>docs/UVLToFeatureIDE.md</code>. */
 class UvlToFeatureIdeTest {
@@ -155,6 +157,15 @@ class UvlToFeatureIdeTest {
 		String uvl = "features\n\tCar\n" + group("optional", "A", "B {constraint B => A}");
 		assertEquals(List.of("B => A"), constraints(transform(uvl)));
 		assertSameConfigurations(uvl);
+	}
+
+	/** Other plugins create constraints that refer to a feature by its name only. */
+	@Test
+	void constraintWithNames() throws Exception {
+		de.vill.model.FeatureModel model = read("features\n\tCar\n" + group("optional", "A {active true}", "B"));
+		model.getOwnConstraints().add(new ImplicationConstraint(TraVarTUtils.createLiteral("A"), TraVarTUtils.createLiteral("B")));
+		model.getOwnConstraints().add(new ImplicationConstraint(TraVarTUtils.createLiteral("B"), TraVarTUtils.createLiteral("A.active")));
+		assertEquals(List.of("A => B"), constraints(TRANSFORMER.transformInner(model, "Test", STRATEGY.ONE_WAY)));
 	}
 
 	/** Such a constraint is left out completely, all others are kept. */
