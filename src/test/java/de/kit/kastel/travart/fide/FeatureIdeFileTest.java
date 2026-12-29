@@ -2,6 +2,7 @@ package de.kit.kastel.travart.fide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -9,7 +10,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import de.kit.kastel.travart.fide.io.FeatureIdeDeserializer;
 import de.kit.kastel.travart.fide.io.FeatureIdeFormat;
 import de.kit.kastel.travart.fide.io.FeatureIdeSerializer;
@@ -76,5 +81,52 @@ class FeatureIdeFileTest {
 		assertTrue(structure(model, "Child seat").isHidden());
 		assertEquals(List.of("Electric => DAB | FM | -Child seat"),
 				model.getConstraints().stream().map(c -> c.getNode().toString().replaceAll("[()\"]", "")).toList());
+	}
+
+	private static final String VALID = """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<featureModel>
+				<struct>
+					<and mandatory="true" name="Car">
+						<feature name="A"/>
+						<feature name="B"/>
+					</and>
+				</struct>
+				<constraints>
+					<rule>
+						<imp>
+							<var>A</var>
+							<var>B</var>
+						</imp>
+					</rule>
+				</constraints>
+			</featureModel>
+			""";
+
+	/** Nothing is left out: when a feature or constraint would be lost, reading stops. */
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "<var>B</var> | <var>X</var> | Feature \"X\" does not exist",
+			"name=\"B\" | name=\"A\" | Duplicate entry for feature: A", "<feature name=\"B\"/> | <feature name=\"B\"/><xyz name=\"C\"/> | Unknown feature type: xyz",
+			"<feature name=\"B\"/> | <feature name=\"B\"/><feature/> | feature without a name", "imp> | xor> | Unknown constraint type: xor",
+			"</imp> | </imp><var>A</var> | Too many elements", "rule> | xyz> | Unknown constraint node: xyz",
+			"</featureModel> | '' | XML document structures", "featureModel> | html> | Node featureModel not defined",
+			"featureModel> | extendedFeatureModel> | extended feature models with attributes are not supported" })
+	void invalidFile(String before, String after, String expected) throws Exception {
+		assertEquals(1, read(VALID).getConstraintCount());
+		assertTrue(VALID.contains(before));
+		String message = assertThrows(NotSupportedVariabilityTypeException.class, () -> read(VALID.replace(before, after))).getMessage();
+		assertTrue(message.startsWith("Invalid FeatureIDE model: ") && message.contains(expected), message);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "Car" })
+	void textThatIsNoXml(String text) {
+		assertThrows(NotSupportedVariabilityTypeException.class, () -> read(text));
+	}
+
+	/** Such an attribute has no meaning, so the model is still read. */
+	@Test
+	void harmlessProblem() throws Exception {
+		assertEquals(3, read(VALID.replace("name=\"A\"", "color=\"red\" name=\"A\"")).getNumberOfFeatures());
 	}
 }

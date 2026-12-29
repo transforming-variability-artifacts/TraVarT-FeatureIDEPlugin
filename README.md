@@ -12,6 +12,8 @@ There are two strategies:
 - ONEWAY: the result can be used on its own.
 - ROUNDTRIP: the result can also be transformed back. For a model that was written in UVL, the FeatureIDE file contains [metadata](docs/UVLToFeatureIDE.md#metadata), so that the way back restores its groups, types, attributes and constraints.
 
+When a FeatureIDE file is read, an invalid part is never skipped. If a feature or constraint would be lost, e.g., because a constraint uses a feature that does not exist, reading stops with an error. Other problems that FeatureIDE finds are logged as a warning. Extended feature models (`extendedFeatureModel`) are not supported yet.
+
 The tests compare all configurations of small models before and after the transformation.
 
 ## FeatureIDE library
