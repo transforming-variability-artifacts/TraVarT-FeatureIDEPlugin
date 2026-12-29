@@ -10,10 +10,10 @@ import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
 
 import at.jku.cps.travart.core.FeatureModelStatistics;
-import at.jku.cps.travart.core.common.IModelTransformer.STRATEGY;
 import at.jku.cps.travart.core.io.UVLDeserializer;
 import at.jku.cps.travart.core.io.UVLSerializer;
-import de.kit.kastel.travart.fide.transformation.FeatureIdeModelTransformer;
+import de.kit.kastel.travart.fide.io.FeatureIdeDeserializer;
+import de.kit.kastel.travart.fide.io.FeatureIdeFormat;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
 class FeatureIdeStatisticsTest {
@@ -38,6 +38,41 @@ class FeatureIdeStatisticsTest {
 			    A1 | C1
 			""";
 
+	/** The same model as a FeatureIDE file, so that the statistics do not depend on the transformation. */
+	private static final String FEATURE_IDE_MODEL = """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<featureModel>
+				<struct>
+					<and abstract="true" mandatory="true" name="Root">
+						<or name="A">
+							<feature name="A1"/>
+							<feature name="A2"/>
+						</or>
+						<feature name="B"/>
+						<alt mandatory="true" name="C">
+							<feature name="C1"/>
+							<feature name="C2"/>
+							<feature name="C3"/>
+						</alt>
+					</and>
+				</struct>
+				<constraints>
+					<rule>
+						<imp>
+							<var>A</var>
+							<var>B</var>
+						</imp>
+					</rule>
+					<rule>
+						<disj>
+							<var>A1</var>
+							<var>C1</var>
+						</disj>
+					</rule>
+				</constraints>
+			</featureModel>
+			""";
+
 	private final FeatureIdeStatistics statistics = FeatureIdeStatistics.getInstance();
 
 	private static de.vill.model.FeatureModel uvlModel() throws Exception {
@@ -45,7 +80,7 @@ class FeatureIdeStatisticsTest {
 	}
 
 	private static FeatureModel featureIdeModel() throws Exception {
-		return new FeatureIdeModelTransformer().transformInner(uvlModel(), "Test", STRATEGY.ONE_WAY);
+		return new FeatureIdeDeserializer().deserialize(FEATURE_IDE_MODEL, FeatureIdeFormat.getInstance());
 	}
 
 	@Test
