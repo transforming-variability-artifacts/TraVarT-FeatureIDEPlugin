@@ -8,7 +8,9 @@ This plugin adds FeatureIDE models to the TraVarT ecosystem.
 1. FeatureIDE to UVL: the rules are described in [docs/FeatureIDEToUVL.md](docs/FeatureIDEToUVL.md). The UVL model has the same configurations as the FeatureIDE model.
 2. UVL to FeatureIDE: the rules are described in [docs/UVLToFeatureIDE.md](docs/UVLToFeatureIDE.md). The FeatureIDE model has the same configurations as the UVL model, except for constraints that FeatureIDE cannot express, e.g., with numbers. They are left out with a warning. FeatureIDE allows only one kind of group below a feature, so abstract helper features are added where they are needed.
 
-ONEWAY and ROUNDTRIP use the same rules.
+There are two strategies:
+- ONEWAY: the result can be used on its own.
+- ROUNDTRIP: the result can also be transformed back. For a model that was written in UVL, the FeatureIDE file contains [metadata](docs/UVLToFeatureIDE.md#metadata), so that the way back restores its groups, types, attributes and constraints.
 
 The tests compare all configurations of small models before and after the transformation.
 

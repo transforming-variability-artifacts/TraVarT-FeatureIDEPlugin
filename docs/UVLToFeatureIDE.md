@@ -1,6 +1,6 @@
 # Transformation from UVL to FeatureIDE
 
-FeatureIDE has Boolean features and propositional constraints. It has no counterpart for several groups below one feature, cardinalities, numbers, texts and attributes. The FeatureIDE model has the same configurations as the UVL model, except for the constraints that are left out (see [Not working](#not-working)). ONEWAY and ROUNDTRIP use the same rules.
+FeatureIDE has Boolean features and propositional constraints. It has no counterpart for several groups below one feature, cardinalities, numbers, texts and attributes. The FeatureIDE model has the same configurations as the UVL model, except for the constraints that are left out (see [Not working](#not-working)). ONEWAY and ROUNDTRIP use the same rules, but ROUNDTRIP also stores [metadata](#metadata), so that the way back can restore the UVL model.
 
 The rules for the transformation are the following:
 
@@ -80,15 +80,55 @@ The rules for the transformation are the following:
 >
 > It makes no difference if the constraint is in the section `constraints` or an attribute of a feature, e.g., `A {constraint B => C}`.
 
+## Metadata
+
+> ## Rule 3.1: Metadata (roundtrip)
+> FeatureIDE files can contain any properties at a feature. FeatureIDE keeps them, but does not use them. ROUNDTRIP stores everything that FeatureIDE cannot express in properties with `data-type="travart"`:
+>
+> |Key|At|Value|
+> |  -------  |  -------  |  -------  |
+> |`feature`|the feature|The feature as it is written in UVL, without the features below it. Only when it has a type, a cardinality or an attribute that FeatureIDE does not have|
+> |`helper`|a helper (rule 1.4)|`true`|
+> |`group`|every feature of a group with constraints for its cardinality (rule 1.5)|The cardinality. When a feature has several groups with the same one, a number follows, e.g., `[0..1] 2`|
+> |`constraint 1`, `constraint 2`, ...|the root|A constraint that FeatureIDE cannot express, as it is written in UVL|
+>
+> E.g., the feature model:
+> ```uvl
+> features
+>     Car
+>         alternative
+>             Gas
+>             Electric
+>         optional
+>             Real Weight {cost 80}
+> constraints
+>     Gas => Weight < 2.5
+> ```
+> is transformed to:
+> ```xml
+> <and mandatory="true" name="Car">
+>     <property data-type="travart" key="constraint 1" value="Gas =&gt; Weight &lt; 2.5"/>
+>     <alt abstract="true" mandatory="true" name="Car_ALTERNATIVE_0">
+>         <property data-type="travart" key="helper" value="true"/>
+>         <feature name="Gas"/>
+>         <feature name="Electric"/>
+>     </alt>
+>     <feature name="Weight">
+>         <property data-type="travart" key="feature" value="Real Weight {cost 80}"/>
+>     </feature>
+> </and>
+> ```
+> The way back is [rule 3.1](FeatureIDEToUVL.md). ONEWAY writes no metadata.
+
 ## Not working
-Lost with a warning in the log, some wrong configurations are possible then:
+Lost with a warning in the log, some wrong configurations are possible then. With ROUNDTRIP, the way back restores the constraints (rule 3.1), but FeatureIDE does not check them:
 - Constraints with numbers, texts, functions or attributes, e.g., `A => N > 3`, `B => sum(cost) < 6` or `A.active => B`. The whole constraint is left out
 - The bounds of very large groups with a cardinality (rule 1.5)
 
-Lost without a message:
+Lost with a warning in the log. With ROUNDTRIP, the way back restores them:
 - All attributes except for `abstract`, `hidden` and `description`
 - The types Integer, Real and String. Such a feature becomes a normal feature
 - The cardinality of a feature, e.g., `A cardinality [1..3]`
 
 Other known problems:
-- The helper features stay in the model when it is transformed back to UVL. The configurations are the same
+- When the model is transformed back with ROUNDTRIP, all mandatory groups of a feature become one group, and all optional groups too. A cardinality that is the same as another group becomes this group, e.g., `[1..1]` becomes `alternative`

@@ -83,17 +83,17 @@ class FeatureIdeToUvlTest {
 		assertEquals("""
 				features
 					Car {abstract true}
-						mandatory
-							Engine
-								alternative
-									Gas
-									Electric
 						optional
 							Radio
 							"Child seat" {hidden true}
 								or
 									Left
 									Right
+						mandatory
+							Engine
+								alternative
+									Gas
+									Electric
 				""", toUvl(model));
 		assertSameConfigurations(model);
 	}

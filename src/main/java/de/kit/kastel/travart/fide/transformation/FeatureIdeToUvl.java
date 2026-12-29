@@ -2,9 +2,11 @@ package de.kit.kastel.travart.fide.transformation;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
@@ -20,6 +22,7 @@ import org.prop4j.Or;
 
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.ovgu.featureide.fm.core.base.IConstraint;
 import de.ovgu.featureide.fm.core.base.IFeatureStructure;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
@@ -50,11 +53,22 @@ final class FeatureIdeToUvl {
 	private final Map<String, Feature> features = new LinkedHashMap<>();
 	private final Set<String> names = new HashSet<>();
 
-	private FeatureIdeToUvl() {
+	private final boolean isRoundTrip;
+	/** Only needed for ROUNDTRIP: all constraints as text, and those that a group replaces. */
+	private final Set<String> constraintKeys = new HashSet<>();
+	private final Set<String> replaced = new HashSet<>();
+	private final Set<String> usedInConstraints = new HashSet<>();
+	/** The features in the metadata for their texts. */
+	private Map<String, Feature> originals = Map.of();
+
+	private FeatureIdeToUvl(boolean isRoundTrip) {
+		this.isRoundTrip = isRoundTrip;
 	}
 
-	static de.vill.model.FeatureModel transform(final FeatureModel model) throws NotSupportedVariabilityTypeException {
-		return new FeatureIdeToUvl().run(model);
+	/** @param isRoundTrip whether the metadata of a model that was written in UVL is used */
+	static de.vill.model.FeatureModel transform(final FeatureModel model, final boolean isRoundTrip)
+			throws NotSupportedVariabilityTypeException {
+		return new FeatureIdeToUvl(isRoundTrip).run(model);
 	}
 
 	private de.vill.model.FeatureModel run(FeatureModel model) throws NotSupportedVariabilityTypeException {
@@ -64,16 +78,33 @@ final class FeatureIdeToUvl {
 		}
 		// Names that are valid never change
 		model.getFeatures().stream().map(f -> f.getName()).filter(n -> n.equals(withoutInvalidCharacters(n))).forEach(names::add);
+		if (isRoundTrip) {
+			readMetadata(model);
+		}
 		result.setRootFeature(createFeature(root));
 		int descriptions = 0;
 		for (IConstraint constraint : model.getConstraints()) {
+			if (!replaced.isEmpty() && replaced.contains(CardinalityConstraints.toKey(constraint.getNode()))) {
+				continue;
+			}
 			result.getOwnConstraints().add(toConstraint(constraint.getNode()));
 			descriptions += constraint.getDescription() == null || constraint.getDescription().isBlank() ? 0 : 1;
 		}
 		if (descriptions > 0) {
 			LOGGER.warn("UVL has no descriptions for constraints, {} of them are lost", descriptions);
 		}
-		return result;
+		return isRoundTrip ? UVLTexts.addConstraints(result, FeatureIdeMetadata.getConstraints(root.getFeature())) : result;
+	}
+
+	private void readMetadata(FeatureModel model) {
+		originals = UVLTexts.readFeatures(
+				model.getFeatures().stream().map(FeatureIdeMetadata::getFeature).flatMap(Optional::stream).toList());
+		if (model.getFeatures().stream().anyMatch(f -> FeatureIdeMetadata.isHelper(f) || FeatureIdeMetadata.getGroup(f).isPresent())) {
+			for (IConstraint constraint : model.getConstraints()) {
+				constraintKeys.add(CardinalityConstraints.toKey(constraint.getNode()));
+				usedInConstraints.addAll(constraint.getNode().getContainedFeatures());
+			}
+		}
 	}
 
 	private Feature createFeature(IFeatureStructure structure) {
@@ -88,23 +119,83 @@ final class FeatureIdeToUvl {
 			TraVarTUtils.setHidden(feature, true);
 		}
 		FeatureIdeDescriptions.addToFeature(structure.getFeature(), feature);
+		FeatureIdeMetadata.getFeature(structure.getFeature()).map(originals::get).ifPresent(o -> FeatureIdeMetadata.restore(feature, o));
 		if (structure.isAlternative()) {
-			addGroup(feature, GroupType.ALTERNATIVE, structure.getChildren());
+			addGroup(feature, new Group(GroupType.ALTERNATIVE), structure.getChildren());
 		} else if (structure.isOr()) {
-			addGroup(feature, GroupType.OR, structure.getChildren());
+			addGroup(feature, new Group(GroupType.OR), structure.getChildren());
 		} else {
-			// Also for an or or alternative group with one feature, FeatureIDE treats it as mandatory
-			addGroup(feature, GroupType.MANDATORY, structure.getChildren().stream().filter(IFeatureStructure::isMandatory).toList());
-			addGroup(feature, GroupType.OPTIONAL, structure.getChildren().stream().filter(c -> !c.isMandatory()).toList());
+			addGroups(feature, structure);
 		}
 		return feature;
 	}
 
-	private void addGroup(Feature parent, GroupType type, List<IFeatureStructure> members) {
-		if (members.isEmpty()) {
-			return;
+	/**
+	 * The first feature of each group decides about the order. An or or alternative
+	 * group with one feature is here too, FeatureIDE treats it as mandatory.
+	 */
+	private void addGroups(Feature feature, IFeatureStructure structure) {
+		Set<String> cardinalities = isRoundTrip ? findCardinalities(structure) : Set.of();
+		Map<String, Group> groups = new LinkedHashMap<>();
+		Map<Group, List<IFeatureStructure>> members = new IdentityHashMap<>();
+		for (IFeatureStructure child : structure.getChildren()) {
+			Optional<String> cardinality = FeatureIdeMetadata.getGroup(child.getFeature()).filter(cardinalities::contains);
+			if (isRoundTrip && isHelper(child)) {
+				Group group = new Group(child.isOr() ? GroupType.OR : GroupType.ALTERNATIVE);
+				groups.put("helper " + child.getFeature().getName(), group);
+				members.put(group, child.getChildren());
+				continue;
+			}
+			GroupType type = cardinality.isPresent() ? GroupType.GROUP_CARDINALITY
+					: child.isMandatory() ? GroupType.MANDATORY : GroupType.OPTIONAL;
+			Group group = groups.computeIfAbsent(cardinality.orElse(type.toString()), k -> new Group(type));
+			cardinality.flatMap(FeatureIdeMetadata::toCardinality).ifPresent(group::setCardinality);
+			members.computeIfAbsent(group, g -> new ArrayList<>()).add(child);
 		}
-		Group group = new Group(type);
+		for (Group group : groups.values()) {
+			addGroup(feature, group, members.get(group));
+		}
+	}
+
+	/** Without the helper, its group belongs to the feature above it. */
+	private boolean isHelper(IFeatureStructure structure) {
+		if (!FeatureIdeMetadata.isHelper(structure.getFeature())) {
+			return false;
+		}
+		String name = structure.getFeature().getName();
+		boolean isOnlyHelper = (structure.isOr() || structure.isAlternative()) && structure.isMandatory() && structure.isAbstract()
+				&& !structure.isHidden() && !usedInConstraints.contains(name);
+		if (!isOnlyHelper) {
+			LOGGER.warn("The feature {} was changed, so it is not treated as a helper anymore", name);
+		}
+		return isOnlyHelper;
+	}
+
+	/**
+	 * Finds the groups with a cardinality whose constraints are still the same. The
+	 * group replaces these constraints, so the configurations do not change.
+	 */
+	private Set<String> findCardinalities(IFeatureStructure parent) {
+		Map<String, List<IFeatureStructure>> groups = new LinkedHashMap<>();
+		parent.getChildren().forEach(c -> FeatureIdeMetadata.getGroup(c.getFeature())
+				.ifPresent(g -> groups.computeIfAbsent(g, k -> new ArrayList<>()).add(c)));
+		groups.entrySet().removeIf(group -> {
+			Optional<List<String>> keys = FeatureIdeMetadata.toCardinality(group.getKey())
+					.filter(c -> group.getValue().stream().noneMatch(IFeatureStructure::isMandatory))
+					.map(c -> CardinalityConstraints.of(parent.getFeature().getName(),
+							group.getValue().stream().map(m -> m.getFeature().getName()).toList(), c))
+					.map(nodes -> nodes.stream().map(CardinalityConstraints::toKey).toList()).filter(constraintKeys::containsAll);
+			if (keys.isEmpty()) {
+				LOGGER.warn("The metadata {} below {} is ignored, because the group or its constraints were changed", group.getKey(),
+						parent.getFeature().getName());
+			}
+			keys.ifPresent(replaced::addAll);
+			return keys.isEmpty();
+		});
+		return groups.keySet();
+	}
+
+	private void addGroup(Feature parent, Group group, List<IFeatureStructure> members) {
 		group.setParentFeature(parent);
 		for (IFeatureStructure member : members) {
 			Feature feature = createFeature(member);

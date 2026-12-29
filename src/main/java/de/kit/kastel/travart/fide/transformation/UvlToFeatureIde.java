@@ -2,15 +2,17 @@ package de.kit.kastel.travart.fide.transformation;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.prop4j.And;
-import org.prop4j.AtMost;
 import org.prop4j.Equals;
 import org.prop4j.Implies;
 import org.prop4j.Literal;
@@ -20,11 +22,13 @@ import org.prop4j.Or;
 
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import at.jku.cps.travart.core.helpers.TraVarTUtils;
+import at.jku.cps.travart.core.helpers.UVLTexts;
 import de.kit.kastel.travart.fide.factory.impl.FeatureIdeFactory;
 import de.ovgu.featureide.fm.core.base.IFeature;
 import de.ovgu.featureide.fm.core.base.IFeatureStructure;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 import de.vill.model.Feature;
+import de.vill.model.FeatureType;
 import de.vill.model.Group;
 import de.vill.model.Group.GroupType;
 import de.vill.model.constraint.AndConstraint;
@@ -44,18 +48,24 @@ final class UvlToFeatureIde {
 
 	private static final Logger LOGGER = LogManager.getLogger();
 
-	/** The bound of a large group can need very many constraints. */
-	private static final int MAX_CONSTRAINTS = 4000;
-
 	private final FeatureModel result = FeatureIdeFactory.getInstance().create();
 	private final Set<String> names = new HashSet<>();
 	private final List<Node> cardinalities = new ArrayList<>();
 
-	private UvlToFeatureIde() {
+	private final boolean isRoundTrip;
+	/** Only needed for the warnings of ONEWAY. */
+	private final Set<String> lostAttributes = new TreeSet<>();
+	private int lostTypes = 0;
+	private int lostCardinalities = 0;
+
+	private UvlToFeatureIde(boolean isRoundTrip) {
+		this.isRoundTrip = isRoundTrip;
 	}
 
-	static FeatureModel transform(final de.vill.model.FeatureModel model) throws NotSupportedVariabilityTypeException {
-		return new UvlToFeatureIde().run(model);
+	/** @param isRoundTrip whether the result contains the metadata that the way back needs */
+	static FeatureModel transform(final de.vill.model.FeatureModel model, final boolean isRoundTrip)
+			throws NotSupportedVariabilityTypeException {
+		return new UvlToFeatureIde(isRoundTrip).run(model);
 	}
 
 	private FeatureModel run(de.vill.model.FeatureModel model) throws NotSupportedVariabilityTypeException {
@@ -63,11 +73,42 @@ final class UvlToFeatureIde {
 		result.getStructure().setRoot(createFeature(model.getRootFeature()));
 		result.getStructure().getRoot().setMandatory(true);
 		cardinalities.forEach(this::addConstraint);
+		List<String> notExpressed = new ArrayList<>();
 		for (Constraint constraint : model.getConstraints()) {
-			toNode(constraint).ifPresentOrElse(this::addConstraint, () -> LOGGER.warn(
-					"FeatureIDE cannot express {}, the constraint is left out and some wrong configurations are possible", constraint));
+			toNode(constraint).ifPresentOrElse(this::addConstraint, () -> notExpressed.add(UVLTexts.writeConstraint(constraint)));
 		}
+		notExpressed.forEach(c -> LOGGER.warn(
+				"FeatureIDE cannot express {}, the constraint is left out and some wrong configurations are possible", c));
+		if (isRoundTrip) {
+			FeatureIdeMetadata.addConstraints(result.getStructure().getRoot().getFeature(), notExpressed);
+		}
+		warnAboutLostElements();
 		return result;
+	}
+
+	private void warnAboutLostElements() {
+		if (!lostAttributes.isEmpty()) {
+			LOGGER.warn("FeatureIDE cannot store the attributes {}, they are lost", lostAttributes);
+		}
+		if (lostTypes > 0) {
+			LOGGER.warn("FeatureIDE has only Boolean features, the types of {} features are lost", lostTypes);
+		}
+		if (lostCardinalities > 0) {
+			LOGGER.warn("FeatureIDE has no cardinalities of features, {} of them are lost", lostCardinalities);
+		}
+	}
+
+	private void storeOther(Feature feature, IFeature target) {
+		if (!FeatureIdeMetadata.isNeeded(feature)) {
+			return;
+		}
+		if (isRoundTrip) {
+			FeatureIdeMetadata.addFeature(target, feature);
+			return;
+		}
+		lostAttributes.addAll(FeatureIdeMetadata.lostAttributes(feature));
+		lostTypes += feature.getFeatureType() == null || feature.getFeatureType() == FeatureType.BOOL ? 0 : 1;
+		lostCardinalities += FeatureIdeMetadata.hasStandardCardinality(feature) ? 0 : 1;
 	}
 
 	private void addConstraint(Node node) {
@@ -79,12 +120,14 @@ final class UvlToFeatureIde {
 		structure.setAbstract(TraVarTUtils.isAbstract(feature));
 		structure.setHidden(TraVarTUtils.isHidden(feature));
 		FeatureIdeDescriptions.addToFeatureIde(feature, structure.getFeature());
+		storeOther(feature, structure.getFeature());
 		List<Group> groups = feature.getChildren().stream().filter(g -> !g.getFeatures().isEmpty()).toList();
 		if (groups.size() == 1) {
-			addGroup(structure, groups.getFirst());
+			addGroup(structure, groups.getFirst(), 1);
 			return structure;
 		}
 		structure.setAnd();
+		Map<String, Integer> numbers = new HashMap<>();
 		for (Group group : groups) {
 			GroupType type = typeOf(group);
 			if (type == GroupType.OR || type == GroupType.ALTERNATIVE) {
@@ -92,10 +135,14 @@ final class UvlToFeatureIde {
 				IFeatureStructure helper = add(createHelperName(feature, type));
 				helper.setAbstract(true);
 				helper.setMandatory(true);
+				if (isRoundTrip) {
+					FeatureIdeMetadata.setHelper(helper.getFeature());
+				}
 				structure.addChild(helper);
-				addGroup(helper, group);
+				addGroup(helper, group, 1);
 			} else {
-				addGroup(structure, group);
+				addGroup(structure, group,
+						type == GroupType.GROUP_CARDINALITY ? numbers.merge(group.getCardinality().toString(), 1, Integer::sum) : 1);
 			}
 		}
 		return structure;
@@ -142,7 +189,8 @@ final class UvlToFeatureIde {
 		};
 	}
 
-	private void addGroup(IFeatureStructure parent, Group group) throws NotSupportedVariabilityTypeException {
+	/** @param number the position, if the feature has several groups with this cardinality */
+	private void addGroup(IFeatureStructure parent, Group group, int number) throws NotSupportedVariabilityTypeException {
 		GroupType type = typeOf(group);
 		switch (type) {
 		case OR -> parent.setOr();
@@ -153,75 +201,15 @@ final class UvlToFeatureIde {
 			IFeatureStructure child = createFeature(member);
 			child.setMandatory(type == GroupType.MANDATORY);
 			parent.addChild(child);
+			if (type == GroupType.GROUP_CARDINALITY && isRoundTrip) {
+				FeatureIdeMetadata.addGroup(child.getFeature(), group.getCardinality(), number);
+			}
 		}
 		if (type == GroupType.GROUP_CARDINALITY) {
-			addCardinality(parent.getFeature().getName(), group);
+			// The features of the group are optional, and constraints ensure the bounds
+			cardinalities.addAll(CardinalityConstraints.of(parent.getFeature().getName(),
+					group.getFeatures().stream().map(Feature::getFeatureName).toList(), group.getCardinality()));
 		}
-	}
-
-	/** The features of the group are optional, and constraints ensure the bounds. */
-	private void addCardinality(String parent, Group group) {
-		List<String> members = group.getFeatures().stream().map(Feature::getFeatureName).toList();
-		int size = members.size();
-		int lower = group.getCardinality().lower;
-		int upper = group.getCardinality().upper;
-		if (lower > size || lower > upper) {
-			// The group can never be valid, so the feature above it cannot be selected
-			cardinalities.add(new Not(new Literal(parent)));
-			return;
-		}
-		// At least 2 of 3: one of every two features
-		if (lower > 0 && isPossible(group, parent, size - lower + 1)) {
-			for (List<String> part : subsets(members, size - lower + 1)) {
-				cardinalities.add(new Implies(new Literal(parent),
-						part.size() == 1 ? new Literal(part.getFirst()) : new Or(toLiterals(part))));
-			}
-		}
-		if (upper == 1) {
-			cardinalities.add(new AtMost(1, toLiterals(members)));
-		} else if (upper < size && isPossible(group, parent, upper + 1)) {
-			// At most 2 of 4: never three features together
-			for (List<String> part : subsets(members, upper + 1)) {
-				cardinalities.add(new Not(part.size() == 1 ? new Literal(part.getFirst()) : new And(toLiterals(part))));
-			}
-		}
-	}
-
-	private static Node[] toLiterals(List<String> features) {
-		return features.stream().map(Literal::new).toArray(Node[]::new);
-	}
-
-	private static boolean isPossible(Group group, String parent, int selected) {
-		if (combinations(group.getFeatures().size(), selected) <= MAX_CONSTRAINTS) {
-			return true;
-		}
-		LOGGER.warn("The cardinality {} of a group below {} needs too many constraints, some wrong configurations are possible",
-				group.getCardinality(), parent);
-		return false;
-	}
-
-	/** How many subsets there are, but never more than needed for the limit. */
-	private static long combinations(int size, int selected) {
-		long number = 1;
-		for (int i = 1; i <= Math.min(selected, size - selected) && number <= MAX_CONSTRAINTS; i++) {
-			number = number * (size - i + 1) / i;
-		}
-		return number;
-	}
-
-	private static List<List<String>> subsets(List<String> elements, int size) {
-		if (size == 0) {
-			return List.of(List.of());
-		}
-		List<List<String>> subsets = new ArrayList<>();
-		for (int i = 0; i <= elements.size() - size; i++) {
-			for (List<String> rest : subsets(elements.subList(i + 1, elements.size()), size - 1)) {
-				List<String> subset = new ArrayList<>(List.of(elements.get(i)));
-				subset.addAll(rest);
-				subsets.add(subset);
-			}
-		}
-		return subsets;
 	}
 
 	/** Returns nothing if FeatureIDE cannot express a part of the constraint, for example numbers. */

@@ -26,13 +26,13 @@ public class FeatureIdeModelTransformer extends AbstractBenchmarkingTransformer<
 	// Use FQN de.vill.model.FeatureModel when referring to UVL feature model format
 	public FeatureModel transformInner(final de.vill.model.FeatureModel model, final String modelName, final STRATEGY strategy)
 			throws NotSupportedVariabilityTypeException {
-		return UvlToFeatureIde.transform(model);
+		return UvlToFeatureIde.transform(model, strategy == STRATEGY.ROUNDTRIP);
 	}
 
 	@Override
 	public de.vill.model.FeatureModel transformInner(final FeatureModel model, final String modelName, final STRATEGY strategy)
 			throws NotSupportedVariabilityTypeException {
-		return FeatureIdeToUvl.transform(model);
+		return FeatureIdeToUvl.transform(model, strategy == STRATEGY.ROUNDTRIP);
 	}
 
 	@Override

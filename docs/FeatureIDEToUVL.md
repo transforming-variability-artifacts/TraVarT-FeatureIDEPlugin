@@ -1,6 +1,6 @@
 # Transformation from FeatureIDE to UVL
 
-Both languages describe a tree of features with constraints, so almost every element has a counterpart. The UVL model always has the same configurations as the FeatureIDE model. ONEWAY and ROUNDTRIP use the same rules.
+Both languages describe a tree of features with constraints, so almost every element has a counterpart. The UVL model always has the same configurations as the FeatureIDE model. ONEWAY and ROUNDTRIP use the same rules. When the FeatureIDE file contains [metadata](UVLToFeatureIDE.md#metadata), it was created from a UVL model, and ROUNDTRIP also restores this model (rule 3.1).
 
 The rules for the transformation are the following:
 
@@ -11,7 +11,7 @@ The rules for the transformation are the following:
 
 > ## Rule 1.2: `and`
 > The features below an `and` become a mandatory group (all features with `mandatory="true"`) and an optional group (all others).\
-> The order of the features in each group stays the same.
+> The order of the features in each group stays the same. The group of the first feature comes first.
 
 > ## Rule 1.3: `or` and `alt`
 > The features below an `or` become an or group, the features below an `alt` become an alternative group. The attribute `mandatory` of these features has no meaning in FeatureIDE and is left out.\
@@ -33,13 +33,13 @@ The rules for the transformation are the following:
 > ```uvl
 > features
 >     Car {abstract true}
+>         optional
+>             Radio
 >         mandatory
 >             Engine
 >                 alternative
 >                     Gas
 >                     Electric
->         optional
->             Radio
 > ```
 
 > ## Rule 1.5: Names
@@ -65,12 +65,29 @@ The rules for the transformation are the following:
 > ## Rule 2.3: At Most One
 > UVL has no counterpart for `<atmost1>`. No two of its parts can be true at the same time, so `<atmost1>` with $A$, $B$ and $C$ becomes $!(A \& B) \& !(A \& C) \& !(B \& C)$.
 
+## Restoring a UVL Model
+
+> ## Rule 3.1: Metadata (roundtrip)
+> ROUNDTRIP uses the properties of [rule 3.1 of the other direction](UVLToFeatureIDE.md). First, the rules 1.1 to 2.3 are applied, but:
+> - `helper`: the helper feature is removed, and its group becomes a group of the feature above it
+> - `group`: all features below one feature with the same value become one group with this cardinality. The constraints that ensured its bounds are removed
+> - `feature`: the feature gets its type, cardinality and attributes. The name, `abstract`, `hidden` and the description are the ones of the FeatureIDE feature, because they can be changed there
+> - `constraint 1`, `constraint 2`, ...: the constraints are added. The FeatureIDE model has more configurations than the UVL model then, because FeatureIDE cannot check these constraints
+>
+> Except for the constraints that are added, the configurations never change. When the file was changed and a property does not fit anymore, it is ignored with a warning. This is the case when:
+> - A helper is not abstract and mandatory anymore, is hidden, has another kind of group, or is used in a constraint
+> - A feature of a group with a cardinality is mandatory now, or one of the constraints for its bounds is missing. The comparison ignores the order of the parts
+> - A constraint uses a feature or attribute that does not exist anymore
+> - The text is not valid
+>
+> ONEWAY ignores all properties. The helper features stay in the model then.
+
 ## Not working
 Lost with a warning in the log:
 - Descriptions of constraints
 
 Lost without a message:
-- Comments, tags, properties, and the layout of the diagram
+- Comments, tags, other properties, and the layout of the diagram
 
 Stops with an error:
 - A constraint with a feature that does not exist
