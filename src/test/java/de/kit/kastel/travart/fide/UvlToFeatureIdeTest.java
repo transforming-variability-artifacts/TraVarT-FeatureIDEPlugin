@@ -40,7 +40,7 @@ class UvlToFeatureIdeTest {
 	/** Writes the FeatureIDE file and reads it again. */
 	private static FeatureModel transform(String uvl) throws Exception {
 		return new FeatureIdeDeserializer().deserialize(
-				new FeatureIdeSerializer().serialize(TRANSFORMER.transformInner(read(uvl), "Test", STRATEGY.ONE_WAY)),
+				new FeatureIdeSerializer().serialize(TRANSFORMER.transform(read(uvl), "Test", STRATEGY.ONE_WAY, false)),
 				FeatureIdeFormat.getInstance());
 	}
 
@@ -52,7 +52,7 @@ class UvlToFeatureIdeTest {
 		Set<Set<String>> actual = FeatureIdeConfigurations.of(result);
 		assertEquals(expected.size(), actual.size(), uvl);
 		assertEquals(expected, withoutHelpers(actual, model), uvl);
-		assertEquals(expected, withoutHelpers(UvlConfigurations.of(TRANSFORMER.transformInner(result, "Test", STRATEGY.ONE_WAY)), model), uvl);
+		assertEquals(expected, withoutHelpers(UvlConfigurations.of(TRANSFORMER.transform(result, "Test", STRATEGY.ONE_WAY, false)), model), uvl);
 	}
 
 	private static Set<Set<String>> withoutHelpers(Collection<Set<String>> configurations, de.vill.model.FeatureModel model) {
@@ -165,7 +165,7 @@ class UvlToFeatureIdeTest {
 		de.vill.model.FeatureModel model = read("features\n\tCar\n" + group("optional", "A {active true}", "B"));
 		model.getOwnConstraints().add(new ImplicationConstraint(TraVarTUtils.createLiteral("A"), TraVarTUtils.createLiteral("B")));
 		model.getOwnConstraints().add(new ImplicationConstraint(TraVarTUtils.createLiteral("B"), TraVarTUtils.createLiteral("A.active")));
-		assertEquals(List.of("A => B"), constraints(TRANSFORMER.transformInner(model, "Test", STRATEGY.ONE_WAY)));
+		assertEquals(List.of("A => B"), constraints(TRANSFORMER.transform(model, "Test", STRATEGY.ONE_WAY, false)));
 	}
 
 	/** Such a constraint is left out completely, all others are kept. */

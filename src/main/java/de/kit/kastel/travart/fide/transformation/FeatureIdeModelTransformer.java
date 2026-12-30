@@ -14,30 +14,24 @@
  *******************************************************************************/
 package de.kit.kastel.travart.fide.transformation;
 
-import at.jku.cps.travart.core.common.IStatistics;
+import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
-import at.jku.cps.travart.core.transformation.AbstractBenchmarkingTransformer;
-import de.kit.kastel.travart.fide.FeatureIdeStatistics;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
-public class FeatureIdeModelTransformer extends AbstractBenchmarkingTransformer<FeatureModel> {
+public class FeatureIdeModelTransformer implements IModelTransformer<FeatureModel> {
 
 	@Override
 	// Use FQN de.vill.model.FeatureModel when referring to UVL feature model format
-	public FeatureModel transformInner(final de.vill.model.FeatureModel model, final String modelName, final STRATEGY strategy)
+	public FeatureModel transform(final de.vill.model.FeatureModel model, final String modelName, final STRATEGY strategy,
+			final boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
 		return UvlToFeatureIde.transform(model, strategy == STRATEGY.ROUNDTRIP);
 	}
 
 	@Override
-	public de.vill.model.FeatureModel transformInner(final FeatureModel model, final String modelName, final STRATEGY strategy)
+	public de.vill.model.FeatureModel transform(final FeatureModel model, final String modelName, final STRATEGY strategy,
+			final boolean intermediate)
 			throws NotSupportedVariabilityTypeException {
 		return FeatureIdeToUvl.transform(model, strategy == STRATEGY.ROUNDTRIP);
 	}
-
-	@Override
-	public IStatistics<FeatureModel> getTargetStatistics() {
-		return FeatureIdeStatistics.getInstance();
-	}
-	
 }

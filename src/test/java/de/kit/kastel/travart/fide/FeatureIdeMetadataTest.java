@@ -48,7 +48,7 @@ class FeatureIdeMetadataTest {
 
 	private static String write(String uvl, STRATEGY strategy) throws Exception {
 		return new FeatureIdeSerializer()
-				.serialize(TRANSFORMER.transformInner(new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT), "Test", strategy));
+				.serialize(TRANSFORMER.transform(new UVLDeserializer().deserialize(uvl, UVLSerializer.UVL_FORMAT), "Test", strategy, false));
 	}
 
 	private static String write(String uvl) throws Exception {
@@ -60,7 +60,7 @@ class FeatureIdeMetadataTest {
 	}
 
 	private static de.vill.model.FeatureModel read(String xml) throws Exception {
-		return TRANSFORMER.transformInner(parse(xml), "Test", STRATEGY.ROUNDTRIP);
+		return TRANSFORMER.transform(parse(xml), "Test", STRATEGY.ROUNDTRIP, false);
 	}
 
 	private static String toUvl(de.vill.model.FeatureModel model) throws Exception {
@@ -97,7 +97,7 @@ class FeatureIdeMetadataTest {
 	@Test
 	void onlyRoundTripUsesMetadata() throws Exception {
 		assertEquals("", properties(write(CAR, STRATEGY.ONE_WAY)));
-		de.vill.model.FeatureModel model = TRANSFORMER.transformInner(parse(write(CAR)), "Test", STRATEGY.ONE_WAY);
+		de.vill.model.FeatureModel model = TRANSFORMER.transform(parse(write(CAR)), "Test", STRATEGY.ONE_WAY, false);
 		assertTrue(model.getFeatureMap().containsKey("Car_ALTERNATIVE_0"));
 		assertTrue(model.getFeatureMap().get("Doors").getAttributes().isEmpty());
 	}

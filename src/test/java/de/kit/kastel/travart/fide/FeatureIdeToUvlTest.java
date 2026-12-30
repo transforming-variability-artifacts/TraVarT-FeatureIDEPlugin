@@ -47,7 +47,7 @@ class FeatureIdeToUvlTest {
 	}
 
 	private static de.vill.model.FeatureModel transform(FeatureModel model) throws Exception {
-		return new FeatureIdeModelTransformer().transformInner(model, "Test", STRATEGY.ONE_WAY);
+		return new FeatureIdeModelTransformer().transform(model, "Test", STRATEGY.ONE_WAY, false);
 	}
 
 	/** The UVL model as text without empty lines. */
@@ -176,7 +176,7 @@ class FeatureIdeToUvlTest {
 				""", toUvl(model));
 
 		de.vill.model.FeatureModel uvl = new UVLDeserializer().deserialize(toUvl(model), UVLSerializer.UVL_FORMAT);
-		FeatureModel back = new FeatureIdeModelTransformer().transformInner(uvl, "Test", STRATEGY.ONE_WAY);
+		FeatureModel back = new FeatureIdeModelTransformer().transform(uvl, "Test", STRATEGY.ONE_WAY, false);
 		assertEquals("The driver’s seat\nis always there", back.getFeature("A").getProperty().getDescription());
 		assertEquals("All parts of a \"car\": [1..2]; {x}", back.getFeature("Car").getProperty().getDescription());
 	}
