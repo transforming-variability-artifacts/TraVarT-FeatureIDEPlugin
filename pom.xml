@@ -9,8 +9,7 @@
 	<description>Plugin that provides a FeatureIDE interface for TraVarT, no original transformations!</description>
 
 	<properties>
-		<maven.compiler.source>21</maven.compiler.source>
-		<maven.compiler.target>21</maven.compiler.target>
+		<maven.compiler.release>25</maven.compiler.release>
 		<plugin.id>travart-fide-slim-plugin</plugin.id>
 		<plugin.class>de.kit.kastel.travart.fide.plugin.FeatureIdePlugin</plugin.class>
 		<plugin.version>${project.version}</plugin.version>
