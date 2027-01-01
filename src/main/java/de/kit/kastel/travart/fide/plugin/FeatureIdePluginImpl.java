@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -13,11 +13,6 @@
  * All rights reserved
  *******************************************************************************/
 package de.kit.kastel.travart.fide.plugin;
-
-import java.util.Collections;
-import java.util.List;
-
-import org.pf4j.Extension;
 
 import at.jku.cps.travart.core.common.IDeserializer;
 import at.jku.cps.travart.core.common.IModelTransformer;
@@ -30,54 +25,57 @@ import de.kit.kastel.travart.fide.io.FeatureIdeFormat;
 import de.kit.kastel.travart.fide.io.FeatureIdeSerializer;
 import de.kit.kastel.travart.fide.transformation.FeatureIdeModelTransformer;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
+import java.util.Collections;
+import java.util.List;
+import org.pf4j.Extension;
 
 @Extension
 public class FeatureIdePluginImpl implements IPlugin<FeatureModel> {
 
-	public static final String ID = "fide-plugin";
+    public static final String ID = "fide-plugin";
 
-	@Override
-	public IModelTransformer<FeatureModel> getTransformer() {
-		return new FeatureIdeModelTransformer();
-	}
+    @Override
+    public IModelTransformer<FeatureModel> getTransformer() {
+        return new FeatureIdeModelTransformer();
+    }
 
-	@Override
-	public IDeserializer<FeatureModel> getDeserializer() {
-		return new FeatureIdeDeserializer();
-	}
+    @Override
+    public IDeserializer<FeatureModel> getDeserializer() {
+        return new FeatureIdeDeserializer();
+    }
 
-	@Override
-	public IStatistics<FeatureModel> getStatistics() {
-		return FeatureIdeStatistics.getInstance();
-	}
+    @Override
+    public IStatistics<FeatureModel> getStatistics() {
+        return FeatureIdeStatistics.getInstance();
+    }
 
-	@Override
-	public ISerializer<FeatureModel> getSerializer() {
-		return new FeatureIdeSerializer();
-	}
+    @Override
+    public ISerializer<FeatureModel> getSerializer() {
+        return new FeatureIdeSerializer();
+    }
 
-	@Override
-	public String getName() {
-		return "FeatureIde";
-	}
+    @Override
+    public String getName() {
+        return "FeatureIde";
+    }
 
-	@Override
-	public String getVersion() {
-		return "0.1.0-SNAPSHOT";
-	}
+    @Override
+    public String getVersion() {
+        return "0.1.0-SNAPSHOT";
+    }
 
-	@Override
-	public String getId() {
-		return ID;
-	}
+    @Override
+    public String getId() {
+        return ID;
+    }
 
-	@Override
-	public List<String> getSupportedFileExtensions() {
-		return Collections.unmodifiableList(List.of(FeatureIdeFormat.FILE_EXTENSION));
-	}
+    @Override
+    public List<String> getSupportedFileExtensions() {
+        return Collections.unmodifiableList(List.of(FeatureIdeFormat.FILE_EXTENSION));
+    }
 
-	@Override
-	public String getAbbreviation() {
-		return FeatureIdeFormat.LANGUAGE_NAME;
-	}
+    @Override
+    public String getAbbreviation() {
+        return FeatureIdeFormat.LANGUAGE_NAME;
+    }
 }

@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -15,36 +15,33 @@
 package de.kit.kastel.travart.fide.factory.impl;
 
 import de.kit.kastel.travart.fide.factory.IFeatureIdeFactory;
-import de.ovgu.featureide.fm.core.base.IFactory;
-import de.ovgu.featureide.fm.core.base.IFeatureModel;
 import de.ovgu.featureide.fm.core.base.impl.DefaultFeatureModelFactory;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
 public class FeatureIdeFactory implements IFeatureIdeFactory {
 
-	public static final String ID = "de.kit.kastel.travart.fide.factory.impl.FeatureIdeFactory"; 
+    public static final String ID = "de.kit.kastel.travart.fide.factory.impl.FeatureIdeFactory";
 
-	private FeatureIdeFactory() {}
+    private FeatureIdeFactory() {}
 
-	private static FeatureIdeFactory factory;
+    private static FeatureIdeFactory factory;
 
-	// Factory as singleton object
-	public static FeatureIdeFactory getInstance() {
-		if (factory == null) {
-			factory = new FeatureIdeFactory();
-		}
-		return factory;
-	}
+    // Factory as singleton object
+    public static FeatureIdeFactory getInstance() {
+        if (factory == null) {
+            factory = new FeatureIdeFactory();
+        }
+        return factory;
+    }
 
-	@Override
-	public String getId() {
-		return ID;
-	}
+    @Override
+    public String getId() {
+        return ID;
+    }
 
-	@Override
-	public FeatureModel create() {
-		// FeatureIDE looks for this factory when it reads a file
-		return new FeatureModel(DefaultFeatureModelFactory.ID);
-	}
-
+    @Override
+    public FeatureModel create() {
+        // FeatureIDE looks for this factory when it reads a file
+        return new FeatureModel(DefaultFeatureModelFactory.ID);
+    }
 }

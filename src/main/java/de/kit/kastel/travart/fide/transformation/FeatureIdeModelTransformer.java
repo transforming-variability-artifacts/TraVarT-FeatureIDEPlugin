@@ -20,18 +20,21 @@ import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
 public class FeatureIdeModelTransformer implements IModelTransformer<FeatureModel> {
 
-	@Override
-	// Use FQN de.vill.model.FeatureModel when referring to UVL feature model format
-	public FeatureModel transform(final de.vill.model.FeatureModel model, final String modelName, final STRATEGY strategy,
-			final boolean intermediate)
-			throws NotSupportedVariabilityTypeException {
-		return UvlToFeatureIde.transform(model, strategy == STRATEGY.ROUNDTRIP);
-	}
+    @Override
+    // Use FQN de.vill.model.FeatureModel when referring to UVL feature model format
+    public FeatureModel transform(
+            final de.vill.model.FeatureModel model,
+            final String modelName,
+            final STRATEGY strategy,
+            final boolean intermediate)
+            throws NotSupportedVariabilityTypeException {
+        return UvlToFeatureIde.transform(model, strategy == STRATEGY.ROUNDTRIP);
+    }
 
-	@Override
-	public de.vill.model.FeatureModel transform(final FeatureModel model, final String modelName, final STRATEGY strategy,
-			final boolean intermediate)
-			throws NotSupportedVariabilityTypeException {
-		return FeatureIdeToUvl.transform(model, strategy == STRATEGY.ROUNDTRIP);
-	}
+    @Override
+    public de.vill.model.FeatureModel transform(
+            final FeatureModel model, final String modelName, final STRATEGY strategy, final boolean intermediate)
+            throws NotSupportedVariabilityTypeException {
+        return FeatureIdeToUvl.transform(model, strategy == STRATEGY.ROUNDTRIP);
+    }
 }

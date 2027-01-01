@@ -4,7 +4,7 @@
  * with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  *
- * Contributors: 
+ * Contributors:
  * 	@author Kaan Berk Yaman
  * 	@author Kevin Feichtinger
  *
@@ -18,19 +18,19 @@ import at.jku.cps.travart.core.common.Format;
 
 public final class FeatureIdeFormat extends Format {
 
-	private static FeatureIdeFormat fideFormat;
+    private static FeatureIdeFormat fideFormat;
 
-	public static FeatureIdeFormat getInstance() {
-		if (fideFormat == null) {
-			fideFormat = new FeatureIdeFormat();
-		}
-		return fideFormat;
-	}
+    public static FeatureIdeFormat getInstance() {
+        if (fideFormat == null) {
+            fideFormat = new FeatureIdeFormat();
+        }
+        return fideFormat;
+    }
 
-	public static final String LANGUAGE_NAME = "FeatureIde";
-	public static final String FILE_EXTENSION = ".xml";
+    public static final String LANGUAGE_NAME = "FeatureIde";
+    public static final String FILE_EXTENSION = ".xml";
 
-	private FeatureIdeFormat() {
-		super(LANGUAGE_NAME, FILE_EXTENSION, true, true);
-	}
+    private FeatureIdeFormat() {
+        super(LANGUAGE_NAME, FILE_EXTENSION, true, true);
+    }
 }

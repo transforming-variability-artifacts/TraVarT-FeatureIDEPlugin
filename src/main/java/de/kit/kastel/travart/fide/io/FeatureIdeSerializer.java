@@ -22,15 +22,14 @@ import de.ovgu.featureide.fm.core.io.manager.FileHandler;
 import de.ovgu.featureide.fm.core.io.xml.XmlFeatureModelFormat;
 
 public class FeatureIdeSerializer implements ISerializer<FeatureModel> {
-	
-	@Override
-	public String serialize(FeatureModel model) throws NotSupportedVariabilityTypeException {
-		return FileHandler.saveToString(model, new XmlFeatureModelFormat());
-	}
 
-	@Override
-	public Format getFormat() {
-		return FeatureIdeFormat.getInstance();
-	}
-	
+    @Override
+    public String serialize(FeatureModel model) throws NotSupportedVariabilityTypeException {
+        return FileHandler.saveToString(model, new XmlFeatureModelFormat());
+    }
+
+    @Override
+    public Format getFormat() {
+        return FeatureIdeFormat.getInstance();
+    }
 }
