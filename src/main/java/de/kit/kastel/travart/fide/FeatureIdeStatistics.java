@@ -7,12 +7,14 @@ import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 import java.util.function.Predicate;
 import org.apache.logging.log4j.Logger;
 
+/** Counts the features and the constraints of a FeatureIDE model. */
 public class FeatureIdeStatistics implements IStatistics<FeatureModel> {
 
     private static FeatureIdeStatistics instance;
 
     private FeatureIdeStatistics() {}
 
+    /** Returns the only object of this class. */
     public static FeatureIdeStatistics getInstance() {
         if (instance == null) {
             instance = new FeatureIdeStatistics();

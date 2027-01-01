@@ -18,6 +18,7 @@ import at.jku.cps.travart.core.common.IModelTransformer;
 import at.jku.cps.travart.core.exception.NotSupportedVariabilityTypeException;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
+/** Transforms FeatureIDE models to UVL and back. */
 public class FeatureIdeModelTransformer implements IModelTransformer<FeatureModel> {
 
     @Override

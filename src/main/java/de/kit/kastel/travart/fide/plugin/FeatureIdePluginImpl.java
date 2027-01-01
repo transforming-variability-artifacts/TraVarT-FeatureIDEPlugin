@@ -29,6 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import org.pf4j.Extension;
 
+/** Gives TraVarT access to the transformations, the reader, the writer and the statistics for FeatureIDE. */
 @Extension
 public class FeatureIdePluginImpl implements IPlugin<FeatureModel> {
 

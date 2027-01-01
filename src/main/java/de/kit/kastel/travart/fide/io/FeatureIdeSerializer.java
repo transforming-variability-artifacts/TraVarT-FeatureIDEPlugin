@@ -21,6 +21,7 @@ import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 import de.ovgu.featureide.fm.core.io.manager.FileHandler;
 import de.ovgu.featureide.fm.core.io.xml.XmlFeatureModelFormat;
 
+/** Writes FeatureIDE files. */
 public class FeatureIdeSerializer implements ISerializer<FeatureModel> {
 
     @Override

@@ -17,4 +17,5 @@ package de.kit.kastel.travart.fide.factory;
 import at.jku.cps.travart.core.common.IFactory;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
+/** Creates empty FeatureIDE models. */
 public interface IFeatureIdeFactory extends IFactory<FeatureModel> {}

@@ -18,6 +18,7 @@ import de.kit.kastel.travart.fide.factory.IFeatureIdeFactory;
 import de.ovgu.featureide.fm.core.base.impl.DefaultFeatureModelFactory;
 import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
 
+/** Creates empty models with the default factory of FeatureIDE. */
 public class FeatureIdeFactory implements IFeatureIdeFactory {
 
     public static final String ID = "de.kit.kastel.travart.fide.factory.impl.FeatureIdeFactory";
@@ -26,7 +27,7 @@ public class FeatureIdeFactory implements IFeatureIdeFactory {
 
     private static FeatureIdeFactory factory;
 
-    // Factory as singleton object
+    /** Returns the only object of this class. */
     public static FeatureIdeFactory getInstance() {
         if (factory == null) {
             factory = new FeatureIdeFactory();

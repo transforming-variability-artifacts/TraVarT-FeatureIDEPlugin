@@ -16,10 +16,12 @@ package de.kit.kastel.travart.fide.io;
 
 import at.jku.cps.travart.core.common.Format;
 
+/** The file format of FeatureIDE, an XML file. */
 public final class FeatureIdeFormat extends Format {
 
     private static FeatureIdeFormat fideFormat;
 
+    /** Returns the only object of this class. */
     public static FeatureIdeFormat getInstance() {
         if (fideFormat == null) {
             fideFormat = new FeatureIdeFormat();
