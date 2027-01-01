@@ -196,9 +196,10 @@ final class FeatureIdeToUvl {
      */
     private Set<String> findCardinalities(IFeatureStructure parent) {
         Map<String, List<IFeatureStructure>> groups = new LinkedHashMap<>();
-        parent.getChildren().forEach(c -> FeatureIdeMetadata.getGroup(c.getFeature())
-                .ifPresent(
-                        g -> groups.computeIfAbsent(g, k -> new ArrayList<>()).add(c)));
+        parent.getChildren()
+                .forEach(c -> FeatureIdeMetadata.getGroup(c.getFeature())
+                        .ifPresent(g -> groups.computeIfAbsent(g, k -> new ArrayList<>())
+                                .add(c)));
         groups.entrySet().removeIf(group -> {
             Optional<List<String>> keys = FeatureIdeMetadata.toCardinality(group.getKey())
                     .filter(c -> group.getValue().stream().noneMatch(IFeatureStructure::isMandatory))
