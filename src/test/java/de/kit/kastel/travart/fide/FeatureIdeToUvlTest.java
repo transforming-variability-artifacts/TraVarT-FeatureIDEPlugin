@@ -250,12 +250,11 @@ class FeatureIdeToUvlTest {
         if ("var".equals(type)) {
             return "<var>" + names.get(random.nextInt(names.size())) + "</var>";
         }
-        int parts =
-                switch (type) {
-                    case "not" -> 1;
-                    case "imp", "eq" -> 2;
-                    default -> 2 + random.nextInt(3);
-                };
+        int parts = switch (type) {
+            case "not" -> 1;
+            case "imp", "eq" -> 2;
+            default -> 2 + random.nextInt(3);
+        };
         // The same constraint twice below "and" or "or" is not useful
         Set<String> children = new TreeSet<>();
         while (children.size() < parts) {
